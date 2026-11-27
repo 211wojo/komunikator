@@ -70,7 +70,7 @@ function Register() {
     <div className="page">
       <div className="register-card">
 
-        <div className="logo">PDF Komunikator</div>
+        <div className="logo">Komunikator</div>
 
         <h1>Utwórz konto</h1>
 
