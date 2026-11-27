@@ -1,87 +1,152 @@
+import { useState } from 'react'
+import {
+  BrowserRouter,
+  Routes,
+  Route,
+  Link,
+  Navigate
+} from 'react-router-dom'
 
-import { useState } from "react";
-import "./App.css";
+import { supabase } from './supabaseClient'
+import MainIndex from './komunikator'
+import Login from './login'
+import './style.css'
 
-function App() {
-  const [message, setMessage] = useState("");
+function Register() {
+  const [username, setUsername] = useState('')
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [loading, setLoading] = useState(false)
+  const [message, setMessage] = useState('')
+  const [error, setError] = useState('')
 
-  const [messages, setMessages] = useState([
-    { id: 1, 
-     text: "Cześć!", 
-     sender: "other" },
-    { id: 2,
-     text: "Wszystko dobrze!",
-     sender: "me" }
-  ]);
+  const handleRegister = async (e) => {
+    e.preventDefault()
 
-  function sendMessage() {
-    if (message.trim() === "") {
-      return;
+    setLoading(true)
+    setMessage('')
+    setError('')
+
+    const cleanUsername = username.trim()
+
+    if (!/^[A-Za-z0-9_]{3,20}$/.test(cleanUsername)) {
+      setError(
+        'Nazwa użytkownika musi mieć 3–20 znaków i zawierać tylko litery, cyfry lub _.'
+      )
+      setLoading(false)
+      return
     }
 
-    const newMessage = {
-      id: Date.now(),
-      text: message,
-      sender: "me"
-    };
+    try {
+      const { data, error } = await supabase.auth.signUp({
+        email: email.trim(),
+        password,
+        options: {
+          data: {
+            username: cleanUsername
+          }
+        }
+      })
 
-    setMessages([...messages, newMessage]);
-    setMessage("");
+      if (error) throw error
+
+      if (data.user) {
+        setMessage(
+          'Konto zostało utworzone! Sprawdź swoją skrzynkę e-mail, aby potwierdzić rejestrację.'
+        )
+
+        setUsername('')
+        setEmail('')
+        setPassword('')
+      }
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setLoading(false)
+    }
   }
 
   return (
-    <div className="app">
+    <div className="page">
+      <div className="register-card">
 
-      <aside className="sidebar">
-        <h2>Komunikator</h2>
+        <div className="logo">PDF Komunikator</div>
 
-        <div className="user">
-          <div>
-            <h3>Jan Kowalski</h3>
-          </div>
-        </div>
-      </aside>
+        <h1>Utwórz konto</h1>
 
-      <main className="chat">
 
-        <header>
-          <h3>Rozmowa</h3>
-        </header>
+        <form onSubmit={handleRegister}>
 
-        <div className="messages">
-          {messages.map((msg) => (
-            <div
-              key={msg.id}
-              className={"message " + msg.sender}
-            >
-              {msg.text}
-            </div>
-          ))}
-        </div>
-
-        <div className="message-input">
+          <label>Nazwa użytkownika</label>
 
           <input
-            value={message}
-            onChange={(e) => setMessage(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") {
-                sendMessage();
-              }
-            }}
-            placeholder="Napisz wiadomość..."
+            type="text"
+            placeholder="3-20 znakow"
+            value={username}
+            onChange={(e) => setUsername(e.target.value)}
+            minLength={3}
+            maxLength={20}
+            pattern="[A-Za-z0-9_]+"
+            title="Używaj tylko liter, cyfr i znaku podkreślenia"
+            required
           />
 
-          <button onClick={sendMessage}>
-            Wyślij
+          <label>Adres e-mail</label>
+
+          <input
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            required
+          />
+
+          <label>Hasło</label>
+
+          <input
+            type="password"
+            placeholder="Minimum 8 znakow"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            minLength={8}
+            required
+          />
+
+          {error && (
+            <div className="error">{error}</div>
+          )}
+
+          {message && (
+            <div className="success">{message}</div>
+          )}
+
+          <button type="submit" disabled={loading}>
+            {loading ? 'Tworzenie konta...' : 'Zarejestruj się'}
           </button>
 
-        </div>
+        </form>
 
-      </main>
+        <p className="login-text">
+          Masz już konto? <Link to="/login">Zaloguj się</Link>
+        </p>
 
+
+      </div>
     </div>
-  );
+  )
 }
 
-export default App;
+function App() {
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route path="/" element={<Register />} />
+        <Route path="/register" element={<Register />} />
+        <Route path="/login" element={<Login />} />
+        <Route path="/main" element={<MainIndex />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </BrowserRouter>
+  )
+}
+
+export default App
